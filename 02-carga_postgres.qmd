@@ -1,0 +1,176 @@
+---
+title: "02-carga_postgres"
+format: html
+editor: visual
+---
+
+
+```{r}
+
+# ============================================================
+# TP - Modelado y Gestión de Datos (UNTREF, 2026)
+# Carga de los RDS de OpenAlex al esquema de staging de PostgreSQL
+#
+# Requisitos previos:
+#   - Base de datos tp_openalex creada y DDL ejecutado (sql/ddl.sql)
+#   - Paquetes: DBI, RPostgres, tidyverse, here
+# ============================================================
+
+library(DBI)
+library(RPostgres)
+library(tidyverse)
+library(here)
+
+con <- dbConnect(Postgres(), dbname = "tp_openalex", host = "localhost",
+                 port = 5432, user = "postgres", password = Sys.getenv("PGPASSWORD"))
+
+# Limpiar staging (permite re-ejecutar el script sin duplicados)
+dbExecute(con, "TRUNCATE carga_obras, carga_autorias, carga_afiliaciones")
+
+fichiers <- list.files(here("Bases", "Bases crudas variables select"),
+                       pattern = "\\.rds$", full.names = TRUE)
+
+cat("Archivos a procesar:", length(fichiers), "\n\n")
+
+# Registro de control (para el informe)
+log_carga <- tibble()
+
+for (f in fichiers) {
+  ini <- Sys.time()
+  cat("==== Procesando:", basename(f), "====\n")
+
+  # Lectura y deduplicación por id de obra
+  x <- readRDS(f) |> distinct(id, .keep_all = TRUE)
+
+  # ---------- obras ----------
+  obras_db <- x |> transmute(
+    id_obra    = id,
+    doi        = doi,
+    titulo     = title,
+    anio_pub   = as.integer(publication_year),
+    idioma     = language,
+    tipo       = type,
+    es_oa      = is_oa,
+    estado_oa  = oa_status,
+    cant_citas = as.integer(cited_by_count),
+    revista    = source_display_name
+  )
+  dbWriteTable(con, "carga_obras", obras_db, append = TRUE)
+
+  # ---------- autorías ----------
+  # Una fila por autor de cada obra, con su orden dentro de la lista.
+  # Las obras con authorships vacío o NULL no generan filas (se
+  # documentan en la validación posterior).
+  aut <- x |>
+    select(id_obra = id, authorships) |>
+    mutate(authorships = map(authorships, ~ {
+      if (is.null(.x) || nrow(.x) == 0) return(NULL)
+      mutate(.x, orden = row_number())
+    })) |>
+    unnest(authorships)
+
+  autorias_db <- aut |> transmute(
+    id_obra         = id_obra,
+    orden           = as.integer(orden),
+    id_autor        = id,
+    nombre          = display_name,
+    posicion        = author_position,
+    es_corresponding = as.logical(is_corresponding)
+  )
+  dbWriteTable(con, "carga_autorias", autorias_db, append = TRUE)
+
+  # ---------- afiliaciones ----------
+  # Una fila por (autoría, institución)
+  aff <- aut |> select(id_obra, orden, affiliations) |> unnest(affiliations)
+
+  afiliaciones_db <- aff |> transmute(
+    id_obra        = id_obra,
+    orden          = orden,
+    id_institucion = id,
+    nombre_inst    = display_name,
+    pais           = country_code
+  )
+  dbWriteTable(con, "carga_afiliaciones", afiliaciones_db, append = TRUE)
+
+  # ---------- registro ----------
+  log_carga <- bind_rows(log_carga, tibble(
+    archivo      = basename(f),
+    obras        = nrow(obras_db),
+    autorias     = nrow(autorias_db),
+    afiliaciones = nrow(afiliaciones_db),
+    minutos      = round(as.numeric(difftime(Sys.time(), ini, units = "mins")), 2)
+  ))
+  cat("  obras =", nrow(obras_db),
+      "| autorías =", nrow(autorias_db),
+      "| afiliaciones =", nrow(afiliaciones_db),
+      "|", round(as.numeric(difftime(Sys.time(), ini, units = "mins")), 2), "min\n\n")
+}
+
+# Guardar el registro de control
+write_csv(log_carga, here("log_carga.csv"))
+
+cat("\n========== RESUMEN DE LA CARGA ==========\n")
+print(log_carga)
+cat("\nTotales: obras =", sum(log_carga$obras),
+    "| autorías =", sum(log_carga$autorias),
+    "| afiliaciones =", sum(log_carga$afiliaciones), "\n")
+
+cat("\n========== VERIFICACIÓN EN LA BASE ==========\n")
+print(dbGetQuery(con, "
+  SELECT (SELECT COUNT(*) FROM carga_obras)        AS obras,
+         (SELECT COUNT(*) FROM carga_autorias)     AS autorias,
+         (SELECT COUNT(*) FROM carga_afiliaciones) AS afiliaciones"))
+
+dbDisconnect(con)
+cat("\nCarga finalizada. Siguiente paso: ejecutar sql/poblado.sql en pgAdmin.\n")
+```
+
+
+```{r}
+
+
+con <- dbConnect(Postgres(), dbname = "tp_openalex", host = "localhost",
+                 port = 5432, user = "postgres", password = Sys.getenv("PGPASSWORD"))
+
+
+# a) Conteos del esquema final
+dbGetQuery(con, "
+  SELECT (SELECT COUNT(*) FROM obras)                  AS obras,
+         (SELECT COUNT(*) FROM autorias)               AS autorias,
+         (SELECT COUNT(*) FROM autores)                AS autores,
+         (SELECT COUNT(*) FROM instituciones)          AS instituciones,
+         (SELECT COUNT(*) FROM autorias_instituciones) AS autorias_inst")
+
+# b) El subcorpus
+dbGetQuery(con, "SELECT COUNT(*) AS subcorpus FROM v_subcorpus_br")
+
+# c) Obras sin autorías por año (la limitación medida, va al informe)
+dbGetQuery(con, "
+  SELECT o.anio_pub, COUNT(*) AS obras,
+         SUM((a.id_obra IS NULL)::int) AS sin_autorias
+  FROM obras o
+  LEFT JOIN (SELECT DISTINCT id_obra FROM autorias) a USING (id_obra)
+  GROUP BY o.anio_pub ORDER BY o.anio_pub")
+
+
+
+# e) Serie temporal de ambos corpus (primer resultado del TP)
+dbGetQuery(con, "
+  SELECT o.anio_pub,
+         COUNT(DISTINCT o.id_obra) AS corpus_amplio,
+         COUNT(DISTINCT o.id_obra) FILTER (
+           WHERE s.id_obra IS NOT NULL) AS subcorpus
+  FROM obras o
+  LEFT JOIN v_subcorpus_br s USING (id_obra)
+  GROUP BY o.anio_pub ORDER BY o.anio_pub")
+```
+
+
+
+
+
+
+
+
+
+

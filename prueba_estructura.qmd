@@ -1,0 +1,41 @@
+---
+title: "prueba_estructura"
+format: html
+editor: visual
+---
+
+
+```{r}
+library(tidyverse)
+library(here)
+
+x <- readRDS(here("Bases", "Bases crudas variables select", "works_1979_1985.rds"))
+
+cat("Dimensiones:", nrow(x), "obras x", ncol(x), "columnas\n\n")
+names(x)
+
+# Autorías: una fila por autor
+aut <- x |>
+  select(id_obra = id, authorships) |>
+  mutate(authorships = map(authorships, ~ {
+    if (is.null(.x) || nrow(.x) == 0) return(NULL)
+    mutate(.x, orden = row_number())
+  })) |>
+  unnest(authorships)
+
+cat("\nColumnas internas de authorships:\n")
+names(aut)
+aut |> head(3)
+
+# Afiliaciones: una fila por (autoría, institución)
+aff <- aut |>
+  select(id_obra, orden, affiliations) |>
+  unnest(affiliations)
+
+cat("\nColumnas internas de affiliations:\n")
+names(aff)
+aff |> head(3)
+
+cat("\nTotal autorías:", nrow(aut), " Total afiliaciones:", nrow(aff), "\n")
+```
+

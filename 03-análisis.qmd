@@ -1,0 +1,131 @@
+---
+title: "03-análisis"
+format: html
+editor: visual
+---
+
+
+
+```{r}
+library(DBI)
+library(RPostgres)
+library(tidyverse)
+library(here)
+library(scales)
+
+dir.create(here("figures"), showWarnings = FALSE)
+dir.create(here("datos_resultados"), showWarnings = FALSE)
+
+con <- dbConnect(Postgres(), dbname = "tp_openalex", host = "localhost",
+                 port = 5432, user = "postgres", password = Sys.getenv("PGPASSWORD"))
+
+# ---- 1. Serie temporal: corpus amplio vs subcorpus ----
+serie <- dbGetQuery(con, "
+  SELECT o.anio_pub,
+         COUNT(DISTINCT o.id_obra) AS corpus_amplio,
+         COUNT(DISTINCT o.id_obra) FILTER (
+           WHERE s.id_obra IS NOT NULL) AS subcorpus
+  FROM obras o LEFT JOIN v_subcorpus_br s USING (id_obra)
+  GROUP BY o.anio_pub ORDER BY o.anio_pub")
+write_csv(serie, here("datos_resultados", "01_serie_temporal.csv"))
+
+g1 <- ggplot(serie, aes(anio_pub)) +
+  geom_line(aes(y = corpus_amplio, color = "Corpus amplio"), linewidth = 1) +
+  geom_line(aes(y = subcorpus, color = "Subcorpus (1er autor / corresp. BR)"), linewidth = 1) +
+  scale_y_continuous(labels = comma_format()) +
+  scale_color_manual(values = c("Corpus amplio" = "#4477AA",
+                                "Subcorpus (1er autor / corresp. BR)" = "#EE6677")) +
+  labs(title = "Artículos de ciencias sociales con afiliación BR (OpenAlex)",
+       subtitle = "Corpus amplio y subcorpus por año, 1979-2026",
+       x = "Año", y = "Artículos", color = NULL) +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "01_serie_temporal.png"), g1, width = 8, height = 5, dpi = 300)
+
+# ---- 2. Proporción del subcorpus sobre el corpus amplio ----
+prop <- serie |> mutate(prop = subcorpus / corpus_amplio)
+g2 <- ggplot(prop, aes(anio_pub, prop)) +
+  geom_line(linewidth = 1, color = "#EE6677") +
+  geom_point(size = 1.5, color = "#EE6677") +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  labs(title = "Peso del subcorpus en el corpus amplio",
+       x = "Año", y = "Proporción") +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "02_proporcion_subcorpus.png"), g2, width = 8, height = 5, dpi = 300)
+
+# ---- 3. Limitación medida: obras sin autorías ----
+limit <- dbGetQuery(con, "
+  SELECT o.anio_pub, COUNT(*) AS obras,
+         SUM((a.id_obra IS NULL)::int) AS sin_autorias
+  FROM obras o
+  LEFT JOIN (SELECT DISTINCT id_obra FROM autorias) a USING (id_obra)
+  GROUP BY o.anio_pub ORDER BY o.anio_pub") |>
+  mutate(pct = sin_autorias / obras)
+write_csv(limit, here("datos_resultados", "03_sin_autorias.csv"))
+
+g3 <- ggplot(limit, aes(anio_pub, pct)) +
+  geom_col(fill = "#CCBB44") +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  labs(title = "Obras sin información de autoría, por año",
+       subtitle = "Limitación de calidad de datos a documentar",
+       x = "Año", y = "Proporción de obras") +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "03_sin_autorias.png"), g3, width = 8, height = 5, dpi = 300)
+
+# ---- 4. Composición lingüística del subcorpus por década ----
+idiomas <- dbGetQuery(con, "
+  SELECT ((anio_pub / 10) * 10) AS decada,
+         COALESCE(idioma, 'desconocido') AS idioma,
+         COUNT(*) AS n
+  FROM v_subcorpus_br
+  GROUP BY 1, 2")
+top5 <- idiomas |>
+  group_by(idioma) |> summarise(total = sum(n)) |>
+  slice_max(total, n = 5) |> pull(idioma)
+idiomas <- idiomas |>
+  mutate(grupo = ifelse(idioma %in% top5, idioma, "otros")) |>
+  group_by(decada, grupo) |> summarise(n = sum(n)) |>
+  group_by(decada) |> mutate(pct = n / sum(n))
+write_csv(idiomas, here("datos_resultados", "04_idiomas_decada.csv"))
+
+g4 <- ggplot(idiomas, aes(decada, pct, fill = grupo)) +
+  geom_col() +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Composición lingüística del subcorpus por década",
+       x = "Década", y = "Proporción", fill = "Idioma") +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "04_idiomas_decada.png"), g4, width = 8, height = 5, dpi = 300)
+
+# ---- 5. Acceso abierto en el subcorpus ----
+oa <- dbGetQuery(con, "
+  SELECT anio_pub,
+         AVG(CASE WHEN es_oa THEN 1.0 WHEN NOT es_oa THEN 0.0 END) AS prop_oa
+  FROM v_subcorpus_br GROUP BY 1 ORDER BY 1")
+write_csv(oa, here("datos_resultados", "05_acceso_abierto.csv"))
+
+g5 <- ggplot(oa, aes(anio_pub, prop_oa)) +
+  geom_line(linewidth = 1, color = "#228C33") +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  labs(title = "Proporción de acceso abierto en el subcorpus",
+       x = "Año", y = "Proporción OA") +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "05_acceso_abierto.png"), g5, width = 8, height = 5, dpi = 300)
+
+# ---- 6. Revistas más frecuentes del subcorpus ----
+rev <- dbGetQuery(con, "
+  SELECT COALESCE(revista, 'Desconocida') AS revista, COUNT(*) AS n
+  FROM v_subcorpus_br
+  GROUP BY 1 ORDER BY n DESC LIMIT 10")
+write_csv(rev, here("datos_resultados", "06_revistas_top10.csv"))
+
+g6 <- ggplot(rev, aes(n, reorder(revista, n))) +
+  geom_col(fill = "#AA3377") +
+  scale_x_continuous(labels = comma_format()) +
+  labs(title = "Diez revistas más frecuentes del subcorpus",
+       x = "Artículos", y = NULL) +
+  theme_minimal(base_size = 13)
+ggsave(here("figures", "06_revistas_top10.png"), g6, width = 8, height = 5, dpi = 300)
+
+dbDisconnect(con)
+```
+

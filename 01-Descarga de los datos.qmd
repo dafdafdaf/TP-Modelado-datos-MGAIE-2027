@@ -1,0 +1,630 @@
+---
+title: "01 Descarga de los datos"
+format: html
+editor: visual
+---
+
+
+```{r}
+#| label: Librairies
+#| warning: false
+
+
+library(openalexR)
+
+library(tidyverse)
+library(questionr)
+library(gmodels)
+library(gtsummary)
+library(ggstatsplot)
+
+library(here)
+
+library(cld3)
+
+# Sys.setenv(OPENALEX_API_KEY = "API_KEY_PERSO")
+
+sessionInfo()
+```
+
+
+
+
+Buesqueda realizada:
+get [Brazil](BR)'s articles from 1979–2026 in the domain [Social Sciences](2) where source type is [journal](journal)
+
+
+
+Cantidad de artículos según el csv de síntesis descargado: 1 102 019
+
+Los datos se descargaron por tramos entre el 20 y el 25 de noviembre de 2026, luego se seleccionan las variables de interés y la base obtenida se exporta a la subcarpeta que contiene las bases crudas. Cada vez, el número de observaciones obtenidas se compara manualmente con los datos obtenidos en el sitio vía la API.
+
+
+```{r}
+#| label: Année 1979-1985
+#| eval: false
+#| include: false
+
+works_1979_1985 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "1979-01-01",
+  to_publication_date   = "1985-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_1979_1985 <- works_1979_1985 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_1979_1985,
+  here("Bases", "Bases crudas variables select", "works_1979_1985.rds")
+)
+
+
+
+
+```
+
+
+```{r}
+#| label: Année 1986-1990
+#| eval: false
+#| include: false
+
+works_1986_1990 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "1986-01-01",
+  to_publication_date   = "1990-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_1986_1990 <- works_1986_1990 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_1986_1990,
+  here("Bases", "Bases crudas variables select", "works_1986_1990.rds")
+)
+
+
+
+
+```
+
+
+```{r}
+#| label: Année 1991-1995
+#| eval: false
+#| include: false
+
+works_1991_1995 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "1991-01-01",
+  to_publication_date   = "1995-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_1991_1995 <- works_1991_1995 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_1991_1995,
+  here("Bases", "Bases crudas variables select", "works_1991_1995.rds")
+)
+
+
+ 
+```
+
+
+
+
+```{r}
+#| label: Année 1996-2000
+#| eval: false
+#| include: false
+
+works_1996_2000 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "1996-01-01",
+  to_publication_date   = "2000-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_1996_2000 <- works_1996_2000 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_1996_2000,
+  here("Bases", "Bases crudas variables select", "works_1996_2000.rds")
+)
+
+
+
+```
+
+
+```{r}
+#| label: Année 2001-2005
+#| eval: false
+#| include: false
+
+works_2001_2005 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2001-01-01",
+  to_publication_date   = "2005-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2001_2005 <- works_2001_2005 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2001_2005,
+  here("Bases", "Bases crudas variables select", "works_2001_2005.rds")
+)
+
+
+```
+
+
+
+```{r}
+#| label: Année 2006-2010
+#| eval: false
+#| include: false
+
+works_2006_2010 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2006-01-01",
+  to_publication_date   = "2010-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2006_2010 <- works_2006_2010 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2006_2010,
+  here("Bases", "Bases crudas variables select", "works_2006_2010.rds")
+)
+
+
+```
+
+
+```{r}
+#| label: Année 2011-2012
+#| eval: false
+#| include: false
+
+works_2011_2012 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2011-01-01",
+  to_publication_date   = "2012-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2011_2012 <- works_2011_2012 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2011_2012,
+  here("Bases", "Bases crudas variables select", "works_2011_2012.rds")
+)
+
+
+```
+
+
+
+```{r}
+#| label: Année 2013-2014
+#| eval: false
+#| include: false
+
+works_2013_2014 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2013-01-01",
+  to_publication_date   = "2014-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2013_2014 <- works_2013_2014 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2013_2014,
+  here("Bases", "Bases crudas variables select", "works_2013_2014.rds")
+)
+
+
+
+```
+
+
+```{r}
+#| label: Année 2015-2016
+#| eval: false
+#| include: false
+
+works_2015_2016 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2015-01-01",
+  to_publication_date   = "2016-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2015_2016 <- works_2015_2016 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2015_2016,
+  here("Bases", "Bases crudas variables select", "works_2015_2016.rds")
+)
+
+
+```
+
+
+
+```{r}
+#| label: Année 2017-2018
+#| eval: false
+#| include: false
+
+works_2017_2018 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2017-01-01",
+  to_publication_date   = "2018-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2017_2018 <- works_2017_2018 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2017_2018,
+  here("Bases", "Bases crudas variables select", "works_2017_2018.rds")
+)
+
+
+```
+
+
+
+```{r}
+#| label: Année 2019-2020
+#| eval: false
+#| include: false
+
+works_2019_2020 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2019-01-01",
+  to_publication_date   = "2020-12-31",
+  options = list(per_page = 100, paging = "cursor")
+)
+
+works_2019_2020 <- works_2019_2020 |> select(id, doi, title, abstract, publication_year, language, type, is_oa, oa_status, cited_by_count, authorships, source_display_name, topics)
+
+
+saveRDS(
+  works_2019_2020,
+  here("Bases", "Bases crudas variables select", "works_2019_2020.rds")
+)
+
+
+```
+
+
+
+
+
+
+
+```{r}
+#| label: Année 2021
+#| eval: false
+#| include: false
+
+
+## Al aplicar el código anterior a los años siguientes, aparece el mensaje de error siguiente: Error in `tibble::as_tibble()`:! All columns in a tibble must be vectors.✖ Column `author_position` is NULL.
+
+## Se elabora entonces un nuevo script para solucionar el problema de los NULL
+
+
+works_2021 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2021-01-01",
+  to_publication_date = "2021-12-31",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2021_list_clean <- remplacer_null(works_2021)
+
+works_2021 <- oa2df(works_2021_list_clean, entity = "works")
+
+rm(works_2021_list_clean)
+
+
+
+works_2021 <- works_2021 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2021,
+  here("Bases", "Bases crudas variables select", "works_2021.rds")
+)
+
+
+```
+
+
+```{r}
+#| label: Année 2022
+#| eval: false
+#| include: false
+
+works_2022 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2022-01-01",
+  to_publication_date = "2022-12-31",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2022 <- remplacer_null(works_2022)
+
+works_2022 <- oa2df(works_2022, entity = "works")
+
+works_2022 <- works_2022 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2022,
+  here("Bases", "Bases crudas variables select", "works_2022.rds")
+)
+
+
+
+
+```
+
+
+
+```{r}
+#| label: Année 2023
+#| eval: false
+#| include: false
+
+works_2023 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2023-01-01",
+  to_publication_date = "2023-12-31",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2023 <- remplacer_null(works_2023)
+
+works_2023 <- oa2df(works_2023, entity = "works")
+
+works_2023 <- works_2023 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2023,
+  here("Bases", "Bases crudas variables select", "works_2023.rds")
+)
+
+
+```
+
+
+
+
+```{r}
+#| label: Année 2024
+#| eval: false
+#| include: false
+
+works_2024 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2024-01-01",
+  to_publication_date = "2024-12-31",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2024 <- remplacer_null(works_2024)
+
+works_2024 <- oa2df(works_2024, entity = "works")
+
+works_2024 <- works_2024 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2024,
+  here("Bases", "Bases crudas variables select", "works_2024.rds")
+)
+```
+
+
+
+
+```{r}
+#| label: Année 2025
+#| eval: false
+#| include: false
+
+works_2025 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2025-01-01",
+  to_publication_date = "2025-12-31",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2025 <- remplacer_null(works_2025)
+
+works_2025 <- oa2df(works_2025, entity = "works")
+
+works_2025 <- works_2025 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2025,
+  here("Bases", "Bases crudas variables select", "works_2025.rds")
+)
+```
+
+
+```{r}
+#| label: Année 2026
+#| eval: false
+#| include: false
+
+works_2026 <- oa_fetch(
+  entity = "works",
+  `authorships.institutions.country_code` = "BR",
+  type = "article",
+  `primary_topic.domain.id` = 2,
+  `primary_location.source.type` = "journal",
+  from_publication_date = "2026-01-01",
+  to_publication_date = "2026-11-25",
+  options = list(per_page = 100, paging = "cursor"),
+  output = "list"
+)
+
+
+remplacer_null <- function(x) {
+  if (is.null(x)) return(NA_character_)
+  if (is.list(x)) return(lapply(x, remplacer_null))
+  x
+}
+
+works_2026 <- remplacer_null(works_2026)
+
+works_2026 <- oa2df(works_2026, entity = "works")
+
+works_2026 <- works_2026 |>
+  select(id, doi, title, abstract, publication_year, language, type,
+         is_oa, oa_status, cited_by_count, authorships,
+         source_display_name, topics)
+
+saveRDS(
+  works_2026,
+  here("Bases", "Bases crudas variables select", "works_2026.rds")
+)
+```
+

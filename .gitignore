@@ -1,0 +1,11 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+# Datos
+Bases/
+*.rds
+
+# Credenciales
+.Renviron.DS_Store
+~$*
